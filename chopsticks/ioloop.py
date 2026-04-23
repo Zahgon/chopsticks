@@ -19,10 +19,7 @@ if PY2:
 
 
 def nonblocking_fd(fd):
-    if hasattr(fd, 'fileno'):
-        fd = fd.fileno()
-    fcntl.fcntl(fd, fcntl.F_SETFL, os.O_NONBLOCK)
-    return fd
+    pass
 
 
 HEADER = struct.Struct('!LLbb')
@@ -56,40 +53,14 @@ class MessageReader:
         return self._abort
 
     def _abort(self, *args):
-        self.stop()
+        pass
 
     def on_data(self):
-        chunk = os.read(self.fd, max(1, self.need - len(self.buf)))
-        if not chunk:
-            self.errback('Unexpected EOF on stream')
-            return
-        self.buf += chunk
-        self.loop.want_read(self.fd, self.on_data)
-        self._check()
+        pass
 
     def _check(self):
         """Check if the message size has been reached."""
-        while self.running and len(self.buf) >= self.need:
-            chunk = self.buf[:self.need]
-            self.buf = self.buf[self.need:]
-            if self.msgsize is None:
-                self.msgsize, self.req_id, self.op, self.fmt = \
-                    HEADER.unpack(chunk)
-                self.need = self.msgsize
-            else:
-                self.msgsize = None
-                self.need = HEADER.size
-                if self.fmt == MSG_PENCODE:
-                    try:
-                        data = pdecode(chunk)
-                    except ValueError as e:
-                        self.errback(e.args[0])
-                        return
-                elif self.fmt == MSG_BYTES:
-                    data = chunk
-                else:
-                    raise ValueError('Unknown message format %s' % self.fmt)
-                self.callback((self.op, self.req_id, data))
+        pass
 
     def start(self):
         self.running = True
@@ -136,33 +107,7 @@ class MessageWriter:
         self.loop.want_write(self.fd, self.on_write)
 
     def on_write(self):
-        if not self.queue:
-            return
-        try:
-            written = os.write(self.fd, self.queue[0])
-        except OSError:
-            # TODO: handle errors properly
-            import traceback
-            traceback.print_exc()
-            return
-        b = self.queue[0] = self.queue[0][written:]
-        if not b:
-            self.queue.pop(0)
-            while True:  # may have to loop through empty iterables
-                if self.iter:
-                    try:
-                        msg = next(self.iter)
-                    except StopIteration:
-                        self.iter = None
-                    else:
-                        self.queue.insert(0, self._encode(*msg))
-                        break
-                if not self.queue:
-                    return
-                if isinstance(self.queue[0], bytes):
-                    break
-                self.iter = self.queue.pop(0)
-        self.loop.want_write(self.fd, self.on_write)
+        pass
 
     def stop(self):
         self.loop.abort_write(self.fd)
@@ -179,13 +124,7 @@ class StderrReader:
         self.loop.want_read(self.fd, self.on_data)
 
     def on_data(self):
-        chunk = os.read(self.fd, 512)
-        if not chunk:
-            self._flush()
-            return
-        self.buf += chunk
-        self.loop.want_read(self.fd, self.on_data)
-        self._check()
+        pass
 
     def println(self, l):
         if not PY2:
@@ -198,11 +137,7 @@ class StderrReader:
         print(msg, file=sys.stderr)
 
     def _check(self):
-        if b'\n' in self.buf:
-            lines = self.buf.split(b'\n')
-            self.buf = lines.pop()
-            for l in lines:
-                self.println(l)
+        pass
 
     def _flush(self):
         """Flush the buffer."""

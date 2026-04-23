@@ -33,33 +33,15 @@ class GroupResult(dict):
 
     def successful(self):
         """Iterate over successful results as (host, value) pairs."""
-        for host, res in self.iteritems():
-            if isinstance(res, ErrorResult):
-                continue
-            yield host, res
+        pass
 
     def failures(self):
         """Iterate over failed results as (host, err) pairs."""
-        for host, res in self.iteritems():
-            if isinstance(res, ErrorResult):
-                yield host, res
+        pass
 
     def raise_failures(self):
         """Raise a RemoteException if there were any failures."""
-        failures = []
-        for host, err in self.failures():
-            failures.append(
-                '[%s] %s' % (host, err.msg)
-            )
-
-        if failures:
-            raise RemoteException(
-                '{}/{} hosts had failures:\n\n{}'.format(
-                    len(failures),
-                    len(self),
-                    '\n'.join(failures)
-                )
-            )
+        pass
 
     def __repr__(self):
         return '%s(%s)' % (
@@ -83,10 +65,7 @@ class GroupOp:
 
         """
         def cb(ret):
-            self.results[host] = ret
-            self.waiting -= 1
-            if self.waiting <= 0:
-                self.callback(GroupResult(self.results))
+            pass
         self.waiting += 1
         return cb
 
@@ -211,16 +190,7 @@ class Group(SetOps):
 
     @staticmethod
     def _local_paths(tunnels, local_path):
-        if local_path is not None:
-            names = [local_path.format(host=t.host) for t in tunnels]
-            if len(set(names)) != len(tunnels):
-                raise ValueError(
-                    'local_path template %s does not give unique paths' %
-                    local_path
-                )
-            return zip(tunnels, names)
-        else:
-            return ((t, None) for t in tunnels)
+        pass
 
     def fetch(self, remote_path, local_path=None):
         """Fetch files from all remote hosts.
@@ -244,19 +214,7 @@ class Group(SetOps):
         * ``sha1sum`` - a sha1 checksum of the file data
 
         """
-        tunnels = self._connect()
-
-        self._new_op()
-        for tun, local_path in self._local_paths(tunnels, local_path):
-            tun._fetch_async(
-                self.op.make_callback(tun.host),
-                remote_path, local_path
-            )
-        try:
-            return loop.run()
-        except:
-            self.close()
-            raise
+        pass
 
     def put(self, local_path, remote_path=None, mode=0o644):
         """Copy a file to all remote hosts.
@@ -288,7 +246,7 @@ class Group(SetOps):
         return '%s(%r)' % (type(self).__name__, self.tunnels)
 
     def _as_group(self):
-        return self
+        pass
 
     def filter(self, predicate, exclude=False):
         """Return a Group of the tunnels for which `predicate` returns True.
@@ -302,14 +260,4 @@ class Group(SetOps):
         evaluate the predicate.
 
         """
-        result = self.call(predicate)
-        result.raise_failures()
-
-        if exclude:
-            op = not_
-        else:
-            op = bool
-
-        include = set(host for host, res in result.successful() if op(res))
-        cls = type(self)
-        return cls([t for t in self.tunnels if t.host in include])
+        pass

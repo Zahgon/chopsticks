@@ -55,28 +55,24 @@ def bsz(seq):
 
 
 def _pencode_bytes_(obj):
-    return [b'b', bsz(obj), obj]
+    pass
 
 def _pencode_Bytes(obj):
-    return [b'b', bsz(obj.bytes), obj.bytes]
+    pass
 
 def _pencode_py2str(obj):
-    bs = obj.encode('ascii')
-    return [b'S', bsz(bs), bs]
+    pass
 
 def _pencode_unicode(obj):
-    bs = obj.encode('utf8')
-    return [b's', bsz(bs), bs]
+    pass
 
 def _pencode_int(obj):
-    bs = str(int(obj)).encode('ascii')
-    return [b'i', bsz(bs), bs]
+    pass
 
 _pencode_long = _pencode_int
 
 def _pencode_float(obj):
-    bs = repr(float(obj)).encode('ascii')
-    return [b'f', bsz(bs), bs]
+    pass
 
 SEQTYPE_CODES = {
     set: b'q',

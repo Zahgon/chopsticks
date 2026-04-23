@@ -23,15 +23,7 @@ class AsyncResult:
 
     def with_callback(self, callback):
         """Attach a callback to be called when a value is set."""
-        # Chopsticks is not currently multithreaded, so in the intended usage
-        # there is no race condition where a value could be set before the
-        # callback is registered.
-        #
-        # We just validate that the usage is as intended.
-        assert self._callback is None, "Callback already set."
-        assert self._value is NotCompleted, "Value already set."
-        self._callback = callback
-        return self
+        pass
 
     @property
     def value(self):
@@ -40,9 +32,7 @@ class AsyncResult:
         Raise NotCompleted if the task has not yet run.
 
         """
-        if self._value is NotCompleted:
-            raise NotCompleted('The operation has not completed.')
-        return self._value
+        pass
 
     def _set(self, obj):
         """Set the value of the callback."""
@@ -84,55 +74,16 @@ class Queue:
 
     def _enqueue_group(self, methname, group, args, kwargs):
         """Enqueue an operation on a Group of tunnels."""
-        async_result = AsyncResult()
-        op = GroupOp(async_result._set)
-        for tunnel in group.tunnels:
-            r = self._enqueue_tunnel(methname, tunnel, args, kwargs)
-            r.with_callback(op.make_callback(tunnel.host))
-        return async_result
+        pass
 
     def _enqueue_tunnel(self, methname, tunnel, args, kwargs):
         """Enqueue an operation on a Tunnel."""
-        async_funcname = '_%s_async' % methname
-        async_func = getattr(tunnel, async_funcname)
-
-        async_result = AsyncResult()
-        try:
-            queue = self.queued[tunnel]
-        except KeyError:
-            queue = self.queued[tunnel] = deque()
-            self.connect(tunnel)
-            if self.running:
-                queue[0]()  # start the connect
-
-        def callback(result):
-            async_result._set(result)
-            assert queue[0] is bound
-            queue.popleft()
-            if queue:
-                queue[0]()
-            else:
-                del self.queued[tunnel]
-                if not self.queued:
-                    loop.stop()
-
-        bound = partial(async_func, callback, *args, **kwargs)
-        queue.append(bound)
-        return async_result
+        pass
 
     def mkhandler(methname):
         """Create a wrapper for queueing the 'methname' operation."""
         def enqueue(self, target, *args, **kwargs):
-            if not isinstance(target, (BaseTunnel, Group)):
-                raise TypeError(
-                    'Invalid target; expected Tunnel or Group'
-                )
-
-            if isinstance(target, Group):
-                m = self._enqueue_group
-            else:
-                m = self._enqueue_tunnel
-            return m(methname, target, args, kwargs)
+            pass
 
         if PY2:
             enqueue.func_name == methname
@@ -156,22 +107,7 @@ class Queue:
 
     def fetch(self, target, remote_path, local_path=None):
         """Queue a :meth:`~chopsticks.tunnel.BaseTunnel.fetch()` operation to be run on the target.  """  # noqa
-        if isinstance(target, BaseTunnel):
-            return self._enqueue_tunnel(
-                'fetch', target,
-                (),
-                {'remote_path': remote_path, 'local_path': local_path}
-            )
-
-        async_result = AsyncResult()
-        op = GroupOp(async_result._set)
-        for tun, local_path in Group._local_paths(target.tunnels, local_path):
-            r = self._enqueue_tunnel(
-                'fetch', tun, (),
-                {'remote_path': remote_path, 'local_path': local_path}
-            )
-            r.with_callback(op.make_callback(tun.host))
-        return async_result
+        pass
 
     def run(self):
         """Run all items in the queue.

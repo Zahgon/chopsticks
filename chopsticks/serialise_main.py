@@ -140,8 +140,7 @@ def deserialise_func(source, f_name, imports, imported_names, variables):
 
 def execute_func(func_data, *args, **kwargs):
     """Execute a serialised function and return the result."""
-    f = deserialise_func(*func_data)
-    return f(*args, **kwargs)
+    pass
 
 
 def prepare_callable(func, args, kwargs):

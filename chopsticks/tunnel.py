@@ -120,8 +120,7 @@ class BaseTunnel(SetOps):
 
     def _as_group(self):
         """Tunnels behave like groups of one tunnel."""
-        from chopsticks.group import Group
-        return Group([self])
+        pass
 
     def _run_loop(self):
         """Run the loop, but clean up after crashes."""
@@ -160,104 +159,16 @@ class BaseTunnel(SetOps):
 
     @classmethod
     def _read_source(cls, file):
-        with open(file, 'rb') as f:
-            return Bytes(f.read())
+        pass
 
     def handle_imp(self, mod):
-        key = mod
-        fname = None
-        if mod == '__main__':
-            # Special-case main to find real main module
-            main = sys.modules['__main__']
-            path = main.__file__
-            self.write_msg(
-                OP_IMP,
-                0,
-                mod=mod,
-                exists=True,
-                is_pkg=False,
-                file=os.path.basename(path),
-                source=self._read_source(path)
-            )
-            return
-        elif isinstance(mod, tuple):
-            mod, fname = mod
-            if not mod:
-                mod, fname = fname.split('/', 1)
-
-        stem = mod.replace('.', os.sep)
-        paths = [
-            (True, os.path.join(stem, '__init__.py')),
-            (False, stem + '.py'),
-        ]
-
-        for root in sys.path:
-            if root == CHOPSTICKS_PREFIX:
-                importer = sys.path_importer_cache[root]
-                if fname:
-                    req = (mod, fname)
-                else:
-                    req = mod
-                try:
-                    imp = importer._raw_get(req)
-                except ImportError:
-                    continue
-                else:
-                    self.write_msg(
-                        OP_IMP,
-                        0,
-                        mod=key,
-                        exists=imp.exists,
-                        is_pkg=imp.is_pkg,
-                        file=imp.file,
-                        source=imp.source,
-                    )
-                    return
-
-            for is_pkg, rel in paths:
-                path = os.path.join(root, rel)
-                if os.path.exists(path):
-                    if fname is not None:
-                        path = os.path.join(root, stem, fname)
-                        if not os.path.exists(path):
-                            break
-                        rel = stem + '/' + fname
-                        is_pkg = False
-
-                    self.write_msg(
-                        OP_IMP,
-                        0,
-                        mod=key,
-                        exists=True,
-                        is_pkg=is_pkg,
-                        file=rel,
-                        source=self._read_source(path)
-                    )
-                    return
-        self.write_msg(
-            OP_IMP,
-            0,
-            mod=key,
-            exists=False,
-            is_pkg=False,
-            file=None,
-            source=''
-        )
+        pass
 
     def _get_callback(self, req_id, data):
-        try:
-            return self.callbacks[req_id]
-        except KeyError:
-            raise RuntimeError(
-                'response received for unknown req_id %d.' % req_id +
-                ' data: %s' % data +
-                ' callbacks: %s' % self.callbacks
-            )
+        pass
 
     def _pop_callback(self, req_id, data):
-        cb = self._get_callback(req_id, data)
-        del self.callbacks[req_id]
-        return cb
+        pass
 
     def on_message(self, msg):
         """Pump messages until the given ID is received.
@@ -265,22 +176,7 @@ class BaseTunnel(SetOps):
         The current thread will be blocked until the response is received.
 
         """
-        op, req_id, data = msg
-        if op == OP_EXC:
-            error = ErrorResult(
-                'Host %r raised exception; traceback follows' % self.host,
-                data['tb']
-            )
-            self._pop_callback(req_id, data)(error)
-        elif op == OP_IMP:
-            self.handle_imp(data['imp'])
-        elif op == OP_RET:
-            self.reader.stop()
-            self._pop_callback(req_id, data)(data['ret'])
-        elif op == OP_FETCH_DATA:
-            self._get_callback(req_id, data).recv(data)
-        else:
-            self._warn('Unknown opcode received %r' % op)
+        pass
 
     def _warn(self, msg):
         print('%s:' % self.host, msg, file=sys.stderr)
@@ -331,23 +227,10 @@ class BaseTunnel(SetOps):
         * ``sha1sum`` - a sha1 checksum of the file data
 
         """
-        self.connect()
-        self._fetch_async(loop.stop, remote_path, local_path)
-        ret = self._run_loop()
-        if isinstance(ret, ErrorResult):
-            raise RemoteException(ret.msg)
-        return ret
+        pass
 
     def _fetch_async(self, on_result, remote_path, local_path=None):
-        id = self._next_id()
-        fetch = Fetch(on_result, local_path)
-        self.callbacks[id] = fetch
-        self.reader.start()
-        self.write_msg(
-            OP_FETCH_BEGIN,
-            req_id=id,
-            path=remote_path,
-        )
+        pass
 
     def put(self, local_path, remote_path=None, mode=0o644):
         """Copy a file to the remote host.
@@ -437,9 +320,7 @@ class Fetch(object):
         self.chksum = sha1()
 
     def recv(self, data):
-        self.chksum.update(data)
-        self.file.write(data)
-        self.size += len(data)
+        pass
 
     def __call__(self, result):
         self.file.close()
@@ -493,11 +374,7 @@ class PipeTunnel(BaseTunnel):
         self.writer = loop.writer(self.wpipe)
 
         def wrapped_callback(res):
-            self.connected = not isinstance(res, ErrorResult)
-            if self.connected:
-                # Remote sends a pickle_version in response to OP_START
-                self.pickle_version = min(self.HIGHEST_PICKLE_PROTOCOL, res)
-            callback(res)
+            pass
         self.callbacks[0] = wrapped_callback
 
         self.reader.start()
@@ -515,9 +392,7 @@ class PipeTunnel(BaseTunnel):
         start_errloop()
 
     def on_error(self, err):
-        err = ErrorResult(err)
-        for id in list(self.callbacks):
-            self.callbacks.pop(id)(err)
+        pass
 
     def _join(self, timeout=5):
         end = time.time() + timeout
